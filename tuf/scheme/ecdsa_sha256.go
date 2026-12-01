@@ -90,7 +90,8 @@ func (ecdsaKey *ECDSA) Store(filename string) error {
 	if err != nil {
 		return err
 	}
-	return ioutil.WriteFile(filename, jsonBytes, 0644)
+	// The file contains the plaintext private key, so restrict it to the owner.
+	return ioutil.WriteFile(filename, jsonBytes, 0600)
 }
 
 func (ecdsaKey *ECDSA) Sign(signedMetadata interface{}) (string, error) {

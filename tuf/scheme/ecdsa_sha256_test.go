@@ -18,6 +18,9 @@ package scheme
 import (
 	"encoding/json"
 	"errors"
+	"io/ioutil"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -112,5 +115,25 @@ func TestEncodeDecode(t *testing.T) {
 	}
 	if !reflect.DeepEqual(ecdsaDecodedKey, ecdsaKey) {
 		t.Fatalf("Expected %v\nGot %v", ecdsaKey, ecdsaDecodedKey)
+	}
+}
+
+func TestStoreRestrictsPermissions(t *testing.T) {
+	dir, err := ioutil.TempDir("", "ecdsa_store")
+	if err != nil {
+		t.Fatalf("Could not create temp dir: %v", err)
+	}
+	defer os.RemoveAll(dir)
+
+	filename := filepath.Join(dir, "secret_key.json")
+	if err := NewECDSA().Store(filename); err != nil {
+		t.Fatalf("Did not expect error storing key: %v", err)
+	}
+	info, err := os.Stat(filename)
+	if err != nil {
+		t.Fatalf("Could not stat stored key: %v", err)
+	}
+	if perm := info.Mode().Perm(); perm&0077 != 0 {
+		t.Fatalf("Expected private key file to be accessible only by owner, got mode %v", perm)
 	}
 }
